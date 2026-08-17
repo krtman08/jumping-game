@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skákačka pro dva – Dobrodružství ve 3 světech</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky-top: #4A90D9; --sky-bottom: #BFEFFF; --panel: #ffffff; --ink: #1F2937;
+    --accent1: #FF6B6B; --accent2: #4D96FF; --accent3: #9B59B6;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; font-family:'Nunito', sans-serif; color: var(--ink);
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 60%, #E8FFD8 100%);
+    display:flex; flex-direction:column; align-items:center; padding: 24px 16px 60px;
+  }
+  h1{ font-family:'Baloo 2', cursive; font-size: clamp(26px, 5vw, 40px); margin: 8px 0 4px; text-shadow: 2px 2px 0 rgba(255,255,255,0.6); text-align:center; }
+  .subtitle{ margin: 0 0 24px; font-weight:600; opacity:0.75; text-align:center; max-width:600px; }
+  #menu{ display:flex; gap:20px; flex-wrap:wrap; justify-content:center; max-width: 800px; width:100%; }
+  .card{ background: var(--panel); border-radius: 20px; padding: 22px 24px; flex: 1 1 300px; box-shadow: 0 10px 0 rgba(0,0,0,0.08), 0 14px 24px rgba(0,0,0,0.12); border: 3px solid rgba(0,0,0,0.06); }
+  .card h2{ font-family:'Baloo 2', cursive; font-size: 20px; margin: 0 0 12px; display:flex; align-items:center; gap:8px; }
+  .badge{ display:inline-flex; align-items:center; justify-content:center; width:26px;height:26px; border-radius:50%; font-size:14px; color:white; }
+  .card.host .badge{ background: var(--accent2); } .card.join .badge{ background: var(--accent1); }
+  button{ font-family:'Baloo 2', cursive; font-size: 16px; border: none; border-radius: 12px; padding: 10px 18px; cursor:pointer; color:white; box-shadow: 0 4px 0 rgba(0,0,0,0.2); transition: transform 0.06s ease; }
+  button:active{ transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.2); }
+  button:disabled{ opacity:0.5; cursor:not-allowed; }
+  .card.host button.main{ background: var(--accent2); } .card.join button.main{ background: var(--accent1); }
+  input, select{ font-family:'Nunito', sans-serif; font-size: 15px; padding: 10px 12px; border-radius: 10px; border: 2px solid #ddd; width: 100%; margin-bottom: 10px; }
+  label.small{ font-size:13px; font-weight:700; opacity:0.7; display:block; margin-bottom:4px; }
+  .id-box{ display:flex; align-items:center; gap:8px; background:#F4F6FF; border-radius: 10px; padding: 8px 10px; margin: 10px 0; font-weight:700; word-break: break-all; }
+  .id-box span{ flex:1; }
+  .copybtn{ background: #E5E9FF !important; color: var(--accent2) !important; box-shadow:none !important; padding: 6px 10px !important; font-size:13px !important; }
+  .status{ margin-top: 10px; font-size: 14px; font-weight:700; min-height: 20px; }
+  .status.ok{ color: #2E7D32; } .status.wait{ color: #B26A00; } .status.err{ color: #C62828; }
+
+  #gameWrap{ display:none; width:100%; max-width: 920px; }
+  #hud{ display:flex; justify-content:space-between; align-items:center; font-family:'Baloo 2', cursive; margin-bottom: 8px; font-size: 15px; flex-wrap:wrap; gap:8px; }
+  .score-pill{ display:flex; align-items:center; gap:8px; background:white; border-radius: 999px; padding: 6px 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+  .dot{ width:12px;height:12px;border-radius:50%; }
+  .hearts{ display:flex; gap:3px; font-size:15px; }
+  #timerPill{ display:none; }
+  #levelPill{ background:#2D3748; color:white; }
+  #canvasHolder{ position:relative; width:100%; border-radius: 18px; overflow:hidden; box-shadow: 0 12px 0 rgba(0,0,0,0.1), 0 18px 30px rgba(0,0,0,0.15); border: 4px solid white; }
+  canvas{ display:block; width:100%; height:auto; }
+  #banner{ position:absolute; top:0;left:0;right:0;bottom:0; display:none; align-items:center; justify-content:center; background: rgba(0,0,0,0.5); }
+  #banner .box{ background:white; border-radius:16px; padding: 24px 32px; text-align:center; font-family:'Baloo 2', cursive; font-size: 22px; max-width:80%; }
+  #banner .box p{ font-family:'Nunito',sans-serif; font-size:14px; font-weight:600; opacity:0.7; }
+  #banner button{ margin-top:14px; background: var(--accent2); }
+  .hint{ margin-top:10px; font-size: 13px; opacity: 0.7; text-align:center; }
+  .modehint{ font-size:12px; opacity:0.65; margin: -4px 0 10px; }
+  footer{ margin-top: 30px; font-size: 12px; opacity: 0.5; }
+</style>
+</head>
+<body>
+
+<h1>🦘 Skákačka pro dva – Dobrodružství ve 3 světech</h1>
+<p class="subtitle">3 levely s vlastním stylem, plavání pod vodou, sprint na útěk i na velké skoky. Jedna hru vytvoří (vybere mód i level), druhá se připojí kódem.</p>
+
+<div id="menu">
+  <div class="card host">
+    <h2><span class="badge">1</span> Vytvořit hru</h2>
+    <label class="small">Herní mód</label>
+    <select id="modeSelect">
+      <option value="coop">🤝 Spolu – projděte levely společně</option>
+      <option value="race">🏁 Závod – kdo dřív k vlajce</option>
+      <option value="survival">💀 Přežití – vyhněte se nepřátelům co nejdéle</option>
+    </select>
+    <p class="modehint" id="modeHint">Společný cíl: dojděte oba k vlajce na konci levelu, pak pokračujete dál.</p>
+    <label class="small">Počáteční level</label>
+    <select id="levelSelect">
+      <option value="0">1 – Louka</option>
+      <option value="1">2 – Jeskyně s jezerem (plavání)</option>
+      <option value="2">3 – Nebeský hrad (sprint!)</option>
+    </select>
+    <button class="main" id="hostBtn">Vytvořit hru</button>
+    <div class="id-box" id="idBox" style="display:none;">
+      <span id="myId">–</span>
+      <button class="copybtn" id="copyBtn">Kopírovat</button>
+    </div>
+    <div class="status" id="hostStatus"></div>
+  </div>
+
+  <div class="card join">
+    <h2><span class="badge">2</span> Připojit se</h2>
+    <p>Vlož kód, který ti poslala kamarádka. Mód i level vybrala ona.</p>
+    <input id="joinInput" placeholder="Kód hry, např. abcd-1234">
+    <button class="main" id="joinBtn">Připojit se</button>
+    <div class="status" id="joinStatus"></div>
+  </div>
+</div>
+
+<div id="gameWrap">
+  <div id="hud">
+    <div class="score-pill" id="levelPill">🗺️ <span id="levelName">–</span></div>
+    <div class="score-pill"><span class="dot" style="background:#4D96FF"></span> Ty: <span id="scoreMe">0</span> 💰 <span class="hearts" id="heartsMe"></span></div>
+    <div class="score-pill" id="timerPill">⏱ <span id="timerVal">0.0</span> s</div>
+    <div class="score-pill"><span class="dot" style="background:#FF6B6B"></span> Kamarádka: <span id="scoreOther">0</span> 💰 <span class="hearts" id="heartsOther"></span></div>
+  </div>
+  <div id="canvasHolder">
+    <canvas id="canvas" width="900" height="450"></canvas>
+    <div id="banner"><div class="box">
+      <div id="bannerText">🎉 Výhra!</div>
+      <p id="bannerSub"></p>
+      <button id="bannerBtn">Hrát znovu</button>
+    </div></div>
+  </div>
+  <p class="hint">Šipky/WASD = pohyb, mezerník/nahoru = skok (i plavání nahoru), dolů = potápění, <b>Shift = sprint</b>. Ve vodě sleduj kyslík!</p>
+</div>
+
+<footer>Postavené s HTML5 Canvas + WebRTC (PeerJS) · funguje staticky na GitHub Pages</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(function(){
+  // ================= LEVELY =================
+  const GROUND_Y = 380;
+
+  const LEVELS = [
+  { // ---- LEVEL 1: LOUKA ----
+    name: 'Louka', worldW: 2200, hasWater: false,
+    bg: { top: '#5AA0E0', bottom: '#DFF6FF' },
+    groundSegments: [ {x:0,w:500}, {x:600,w:400}, {x:1150,w:350}, {x:1650,w:550} ],
+    staticPlatforms: [
+      {x:140,y:300,w:110,h:18}, {x:340,y:250,w:100,h:18}, {x:760,y:260,w:110,h:18},
+      {x:950,y:200,w:100,h:18}, {x:1230,y:300,w:100,h:18}, {x:1420,y:240,w:110,h:18},
+      {x:1830,y:300,w:110,h:18}, {x:2020,y:230,w:100,h:18}
+    ],
+    movingPlatforms: [
+      {baseX:610,baseY:340,w:90,h:16,axis:'x',range:55,speed:0.0016,w0:0},
+      {baseX:1690,baseY:300,w:90,h:16,axis:'x',range:60,speed:0.0018,w0:2}
+    ],
+    spikes: [ {x:780,y:362,w:60,h:18}, {x:1450,y:222,w:60,h:18}, {x:1860,y:282,w:60,h:18} ],
+    slimes: [
+      {x0:700,minX:680,maxX:1040,y:GROUND_Y-22,speed:1.3,dir0:1,type:'slime'},
+      {x0:1280,minX:1250,maxX:1550,y:GROUND_Y-22,speed:1.6,dir0:1,type:'slime'},
+      {x0:1810,minX:1780,maxX:2150,y:GROUND_Y-22,speed:1.4,dir0:-1,type:'slime'}
+    ],
+    bats: [ {cx:1000,cy:150,r:60,speed:0.0018,phase:0}, {cx:1970,cy:130,r:70,speed:0.0022,phase:1.5} ],
+    coins: [[180,270],[380,220],[800,230],[980,170],[1260,270],[1450,210],[1860,270],[2050,200],[520,340],[1690,270]],
+    checkpoints: [ {x:20,y:GROUND_Y}, {x:1230,y:GROUND_Y}, {x:1830,y:270} ],
+    goal: {x:2140,y:GROUND_Y-70,w:34,h:70},
+    water: []
+  },
+  { // ---- LEVEL 2: JESKYNĚ S JEZEREM ----
+    name: 'Jeskyně s jezerem', worldW: 2600, hasWater: true,
+    bg: { top: '#1B2A4A', bottom: '#3E5C76' },
+    groundSegments: [ {x:0,w:480}, {x:560,w:420}, {x:1550,w:420}, {x:2050,w:550} ],
+    staticPlatforms: [
+      {x:120,y:290,w:100,h:18}, {x:300,y:230,w:100,h:18}, {x:600,y:300,w:100,h:18},
+      {x:2100,y:300,w:100,h:18}, {x:2300,y:240,w:100,h:18}
+    ],
+    movingPlatforms: [
+      {baseX:1000,baseY:300,w:80,h:14,axis:'y',range:50,speed:0.0016,w0:0},
+      {baseX:1250,baseY:260,w:80,h:14,axis:'y',range:55,speed:0.0019,w0:1},
+      {baseX:1780,baseY:300,w:90,h:16,axis:'x',range:60,speed:0.0017,w0:2}
+    ],
+    spikes: [
+      {x:660,y:222,w:60,h:18,dir:'down'}, {x:1600,y:222,w:60,h:18,dir:'down'}, {x:2150,y:362,w:60,h:18}
+    ],
+    slimes: [
+      {x0:610,minX:580,maxX:940,y:GROUND_Y-22,speed:1.2,dir0:1,type:'slime'},
+      {x0:2100,minX:2070,maxX:2560,y:GROUND_Y-22,speed:1.5,dir0:1,type:'slime'},
+      {x0:1050,minX:980,maxX:1450,y:340,speed:1.1,dir0:1,type:'eel'},
+      {x0:1300,minX:1050,maxX:1480,y:280,speed:1.4,dir0:-1,type:'eel'}
+    ],
+    bats: [ {cx:800,cy:150,r:50,speed:0.002,phase:0}, {cx:2350,cy:150,r:60,speed:0.0022,phase:2} ],
+    coins: [[160,260],[340,200],[640,270],[1030,320],[1280,240],[1650,270],[2130,270],[2330,210],[2480,300]],
+    checkpoints: [ {x:20,y:GROUND_Y}, {x:600,y:GROUND_Y}, {x:2100,y:GROUND_Y} ],
+    goal: {x:2540,y:GROUND_Y-70,w:34,h:70},
+    water: [ {x:960,y:230,w:560,h:250} ]
+  },
+  { // ---- LEVEL 3: NEBESKÝ HRAD ----
+    name: 'Nebeský hrad', worldW: 2800, hasWater: false,
+    bg: { top: '#274690', bottom: '#8FB8FF' },
+    groundSegments: [ {x:0,w:220}, {x:2600,w:200} ],
+    staticPlatforms: [
+      {x:280,y:320,w:90,h:16}, {x:430,y:270,w:80,h:16}, {x:580,y:220,w:80,h:16},
+      {x:760,y:280,w:80,h:16}, {x:940,y:230,w:80,h:16}, {x:1120,y:300,w:80,h:16},
+      {x:1300,y:250,w:80,h:16}, {x:1480,y:200,w:80,h:16}, {x:1660,y:270,w:80,h:16},
+      {x:1840,y:220,w:80,h:16}, {x:2020,y:300,w:80,h:16}, {x:2200,y:250,w:80,h:16},
+      {x:2380,y:200,w:80,h:16}
+    ],
+    movingPlatforms: [
+      {baseX:690,baseY:330,w:80,h:14,axis:'x',range:60,speed:0.0018,w0:0},
+      {baseX:1200,baseY:340,w:80,h:14,axis:'x',range:70,speed:0.002,w0:1},
+      {baseX:1750,baseY:340,w:80,h:14,axis:'y',range:55,speed:0.0021,w0:2},
+      {baseX:2300,baseY:330,w:80,h:14,axis:'x',range:65,speed:0.0019,w0:3}
+    ],
+    spikes: [ {x:1000,y:212,w:50,h:16}, {x:1900,y:202,w:50,h:16} ],
+    slimes: [ {x0:300,minX:280,maxX:360,y:300,speed:1.2,dir0:1,type:'slime'} ],
+    bats: [
+      {cx:500,cy:160,r:60,speed:0.0022,phase:0}, {cx:1000,cy:140,r:70,speed:0.0024,phase:1},
+      {cx:1500,cy:150,r:65,speed:0.0021,phase:2}, {cx:2000,cy:140,r:70,speed:0.0025,phase:3},
+      {cx:2450,cy:160,r:55,speed:0.0023,phase:4}
+    ],
+    coins: [[300,290],[590,190],[950,200],[1310,220],[1670,240],[2030,270],[2390,170],[440,240],[1130,270],[1850,190]],
+    checkpoints: [ {x:20,y:GROUND_Y}, {x:1120,y:270}, {x:2020,y:270} ],
+    goal: {x:2700,y:GROUND_Y-70,w:34,h:70},
+    water: []
+  }
+  ];
+
+  // ================= MENU / SPOJENÍ =================
+  const hostBtn = document.getElementById('hostBtn');
+  const joinBtn = document.getElementById('joinBtn');
+  const joinInput = document.getElementById('joinInput');
+  const idBox = document.getElementById('idBox');
+  const myIdEl = document.getElementById('myId');
+  const copyBtn = document.getElementById('copyBtn');
+  const hostStatus = document.getElementById('hostStatus');
+  const joinStatus = document.getElementById('joinStatus');
+  const menu = document.getElementById('menu');
+  const gameWrap = document.getElementById('gameWrap');
+  const modeSelect = document.getElementById('modeSelect');
+  const modeHint = document.getElementById('modeHint');
+  const levelSelect = document.getElementById('levelSelect');
+
+  const MODE_HINTS = {
+    coop: 'Společný cíl: dojděte oba k vlajce na konci levelu, pak pokračujete dál.',
+    race: 'Kdo první dorazí k vlajce, vyhrává kolo. Pak společně dál na další level.',
+    survival: 'Žádná vlajka – jde jen o to vydržet co nejdéle živá/živý v aktuálním levelu.'
+  };
+  modeSelect.addEventListener('change', () => { modeHint.textContent = MODE_HINTS[modeSelect.value]; });
+
+  let peer = null, conn = null, myRole = null, gameMode = 'coop', startLevel = 0;
+
+  function setStatus(el, text, cls){ el.textContent = text; el.className = 'status ' + (cls || ''); }
+
+  hostBtn.addEventListener('click', () => {
+    hostBtn.disabled = true; modeSelect.disabled = true; levelSelect.disabled = true;
+    gameMode = modeSelect.value; startLevel = parseInt(levelSelect.value, 10);
+    setStatus(hostStatus, 'Připravuji hru…', 'wait');
+    peer = new Peer();
+    peer.on('open', id => {
+      idBox.style.display = 'flex'; myIdEl.textContent = id;
+      setStatus(hostStatus, 'Pošli tenhle kód kamarádce a čekej, až se připojí…', 'wait');
+    });
+    peer.on('connection', c => {
+      conn = c; myRole = 'host';
+      conn.on('open', () => {
+        setStatus(hostStatus, 'Kamarádka se připojila! Startuje se hra…', 'ok');
+        conn.send({ type: 'init', mode: gameMode, level: startLevel });
+        wireConnection(() => startGame('host'));
+      });
+    });
+    peer.on('error', err => setStatus(hostStatus, 'Chyba: ' + err.type, 'err'));
+  });
+
+  copyBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(myIdEl.textContent).then(() => {
+      copyBtn.textContent = 'Zkopírováno!'; setTimeout(() => copyBtn.textContent = 'Kopírovat', 1500);
+    });
+  });
+
+  joinBtn.addEventListener('click', () => {
+    const targetId = joinInput.value.trim();
+    if(!targetId){ setStatus(joinStatus, 'Nejdřív vlož kód.', 'err'); return; }
+    joinBtn.disabled = true;
+    setStatus(joinStatus, 'Připojuji se…', 'wait');
+    peer = new Peer();
+    peer.on('open', () => {
+      conn = peer.connect(targetId, { reliable: true });
+      myRole = 'guest';
+      conn.on('open', () => { setStatus(joinStatus, 'Připojeno! Čekám na nastavení hry…', 'ok'); });
+      conn.on('data', data => {
+        if(data.type === 'init'){
+          gameMode = data.mode; startLevel = data.level;
+          wireConnection(() => startGame('guest'), true);
+        } else if(onRemoteData){ onRemoteData(data); }
+      });
+    });
+    peer.on('error', err => {
+      setStatus(joinStatus, 'Nepodařilo se připojit (' + err.type + ')', 'err');
+      joinBtn.disabled = false;
+    });
+  });
+
+  let onRemoteData = null;
+  function wireConnection(onReady, alreadyBound){
+    if(!alreadyBound){ conn.on('data', data => { if(onRemoteData) onRemoteData(data); }); }
+    conn.on('close', () => alert('Spojení s kamarádkou bylo přerušeno.'));
+    onReady();
+  }
+  function sendData(payload){ if(conn && conn.open) conn.send(payload); }
+
+  // ================= HERNÍ ENGINE =================
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const VW = canvas.width, VH = canvas.height;
+
+  const GRAVITY = 0.62;
+  const JUMP_VELOCITY = -13;
+  const MOVE_SPEED = 4.3;
+  const SPRINT_MULT = 1.6;
+  const SWIM_SPEED = 3.2;
+  const PW = 30, PH = 42;
+  const INVULN_TIME = 1200;
+
+  let role, mode = 'coop', levelIndex = 0, world;
+  let keys = {};
+  let me, other, running = false, finished = false, rafId = null, netAccum = 0, startTime = 0;
+  let lastCheckpoint = { x: 20, y: GROUND_Y };
+  let camX = 0, lastT = 0;
+
+  function loadLevel(idx){
+    const tpl = LEVELS[idx];
+    world = {
+      name: tpl.name, worldW: tpl.worldW, hasWater: tpl.hasWater, bg: tpl.bg,
+      groundSegments: tpl.groundSegments, staticPlatforms: tpl.staticPlatforms,
+      movingPlatforms: tpl.movingPlatforms, spikes: tpl.spikes,
+      slimes: tpl.slimes.map(s => ({ ...s, x: s.x0, dir: s.dir0 })),
+      bats: tpl.bats, checkpoints: tpl.checkpoints, goal: tpl.goal, water: tpl.water,
+      coins: tpl.coins.map(([x,y]) => ({ x, y, r: 9, taken: false }))
+    };
+    document.getElementById('levelName').textContent = (idx+1) + '/' + LEVELS.length + ' – ' + tpl.name;
+  }
+
+  function freshPlayer(){
+    return { x: 20, y: GROUND_Y - PH, vx: 0, vy: 0, grounded: false, facing: 1,
+      score: 0, lives: 3, invulnUntil: 0, dead: false, oxygen: 100, stamina: 100, inWater: false };
+  }
+
+  function renderHearts(elId, n){
+    const el = document.getElementById(elId); el.innerHTML = '';
+    for(let i=0;i<3;i++){ el.innerHTML += (i < n ? '❤️' : '🤍'); }
+  }
+
+  function resetWorld(){
+    loadLevel(levelIndex);
+    finished = false;
+    startTime = performance.now();
+    lastCheckpoint = { x: 20, y: GROUND_Y };
+    document.getElementById('banner').style.display = 'none';
+    me = freshPlayer(); other = freshPlayer();
+    document.getElementById('scoreMe').textContent = '0';
+    document.getElementById('scoreOther').textContent = '0';
+    renderHearts('heartsMe', 3); renderHearts('heartsOther', 3);
+    document.getElementById('timerPill').style.display = (mode === 'race' || mode === 'survival') ? 'flex' : 'none';
+  }
+
+  function startGame(r){
+    role = r; mode = gameMode; levelIndex = startLevel;
+    menu.style.display = 'none'; gameWrap.style.display = 'block';
+    resetWorld();
+
+    onRemoteData = (data) => {
+      if(data.type === 'state'){
+        other.x = data.x; other.y = data.y; other.facing = data.facing;
+        other.score = data.score; other.lives = data.lives; other.inWater = data.inWater;
+        document.getElementById('scoreOther').textContent = data.score;
+        renderHearts('heartsOther', data.lives);
+      } else if(data.type === 'coin'){
+        const c = world.coins[data.index]; if(c) c.taken = true;
+      } else if(data.type === 'win'){
+        if(mode === 'race'){
+          showBanner('🏆 Kamarádka doběhla první! Čas: ' + data.time.toFixed(1) + ' s', 'Pokračujte na další level tlačítkem, až budete připravená.', 'Zavřít', hideBanner);
+        }
+      } else if(data.type === 'gameover'){
+        if(mode === 'survival'){
+          showBanner('💀 Kamarádka došla o životy.', 'Přežila ' + data.time.toFixed(1) + ' s', 'Zavřít', hideBanner);
+        }
+      } else if(data.type === 'levelchange'){
+        levelIndex = data.index; resetWorld();
+      } else if(data.type === 'restart'){
+        resetWorld();
+      }
+    };
+
+    window.addEventListener('keydown', e => { keys[e.key] = true; if(e.key === 'Shift') keys['Shift']=true; });
+    window.addEventListener('keyup', e => { keys[e.key] = false; if(e.key === 'Shift') keys['Shift']=false; });
+
+    running = true;
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function hideBanner(){ document.getElementById('banner').style.display = 'none'; }
+
+  function showBanner(text, sub, btnLabel, onClick){
+    document.getElementById('bannerText').textContent = text;
+    document.getElementById('bannerSub').textContent = sub || '';
+    const btn = document.getElementById('bannerBtn');
+    btn.textContent = btnLabel;
+    btn.onclick = onClick;
+    document.getElementById('banner').style.display = 'flex';
+  }
+
+  function advanceLevel(){
+    const next = Math.min(levelIndex + 1, LEVELS.length - 1);
+    levelIndex = next; resetWorld();
+    sendData({ type: 'levelchange', index: next });
+  }
+  function restartLevel(){ resetWorld(); sendData({ type: 'restart' }); }
+
+  // ---------- fyzika ----------
+  function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh){
+    return ax < bx+bw && ax+aw > bx && ay < by+bh && ay+ah > by;
+  }
+  function pointInRects(px, py, rects){
+    for(const r of rects){ if(px > r.x && px < r.x+r.w && py > r.y && py < r.y+r.h) return true; }
+    return false;
+  }
+  function getMovingRect(mp, t){
+    const off = Math.sin(t * mp.speed + mp.w0) * mp.range;
+    return { x: mp.axis === 'x' ? mp.baseX + off : mp.baseX, y: mp.axis === 'y' ? mp.baseY + off : mp.baseY, w: mp.w, h: mp.h };
+  }
+  function allSolids(t){
+    const list = world.groundSegments.map(s => ({ x: s.x, y: GROUND_Y, w: s.w, h: 200 }));
+    world.staticPlatforms.forEach(p => list.push(p));
+    world.movingPlatforms.forEach(mp => list.push(getMovingRect(mp, t)));
+    return list;
+  }
+
+  function hitPlayer(p, now){
+    if(now < p.invulnUntil || p.dead) return;
+    p.lives -= 1; p.invulnUntil = now + INVULN_TIME;
+    p.vy = -9; p.vx = (p.x < lastCheckpoint.x ? 1 : -1) * 3;
+    if(p.lives <= 0){
+      p.dead = true; finished = true;
+      const survived = (now - startTime) / 1000;
+      if(mode === 'survival'){
+        sendData({ type: 'gameover', time: survived });
+        showBanner('💀 Došly ti životy!', 'Přežil/a jsi ' + survived.toFixed(1) + ' s', 'Zkusit znovu', restartLevel);
+      } else {
+        showBanner('💀 Došly ti životy!', '', 'Zkusit znovu', restartLevel);
+      }
+    } else {
+      p.x = lastCheckpoint.x; p.y = lastCheckpoint.y - PH;
+    }
+  }
+
+  function updatePlayer(p, t, now, dt){
+    if(p.dead) return;
+    const sprintHeld = !!keys['Shift'];
+    p.inWater = pointInRects(p.x + PW/2, p.y + PH/2, world.water);
+
+    if(p.inWater){
+      let vv = 0;
+      if(keys['ArrowUp'] || keys['w'] || keys['W'] || keys[' ']) vv -= 1;
+      if(keys['ArrowDown'] || keys['s'] || keys['S']) vv += 1;
+      p.vy += vv * 0.32 + GRAVITY*0.12;
+      p.vy *= 0.9;
+      p.vy = Math.max(-3, Math.min(3, p.vy));
+      const spd = sprintHeld && p.stamina > 0 ? SWIM_SPEED*1.3 : SWIM_SPEED;
+      p.vx = 0;
+      if(keys['ArrowLeft'] || keys['a'] || keys['A']){ p.vx = -spd; p.facing = -1; }
+      if(keys['ArrowRight'] || keys['d'] || keys['D']){ p.vx = spd; p.facing = 1; }
+      p.grounded = false;
+      p.oxygen = Math.max(0, p.oxygen - dt*0.028);
+      if(p.oxygen <= 0 && now - (p.lastDrown||0) > 800){ p.lastDrown = now; hitPlayer(p, now); }
+    } else {
+      p.oxygen = Math.min(100, p.oxygen + dt*0.09);
+      const spd = sprintHeld && p.stamina > 0 ? MOVE_SPEED*SPRINT_MULT : MOVE_SPEED;
+      p.vx = 0;
+      if(keys['ArrowLeft'] || keys['a'] || keys['A']){ p.vx = -spd; p.facing = -1; }
+      if(keys['ArrowRight'] || keys['d'] || keys['D']){ p.vx = spd; p.facing = 1; }
+      if((keys['ArrowUp'] || keys[' '] || keys['w'] || keys['W']) && p.grounded){ p.vy = JUMP_VELOCITY; p.grounded = false; }
+      p.vy += GRAVITY;
+    }
+
+    if(sprintHeld && p.vx !== 0 && p.stamina > 0){ p.stamina = Math.max(0, p.stamina - dt*0.06); }
+    else { p.stamina = Math.min(100, p.stamina + dt*0.03); }
+
+    const prevBottom = p.y + PH;
+    p.x += p.vx; p.y += p.vy;
+
+    if(!p.inWater){
+      p.grounded = false;
+      for(const s of allSolids(t)){
+        if(p.x + PW > s.x && p.x < s.x + s.w){
+          const newBottom = p.y + PH;
+          if(p.vy >= 0 && prevBottom <= s.y + 1 && newBottom >= s.y){ p.y = s.y - PH; p.vy = 0; p.grounded = true; }
+        }
+      }
+    }
+
+    if(p.x < 0) p.x = 0;
+    if(p.x > world.worldW - PW) p.x = world.worldW - PW;
+    if(p.y > VH + 150 && !p.inWater){ hitPlayer(p, now); }
+
+    for(const sp of world.spikes){ if(rectsOverlap(p.x,p.y,PW,PH, sp.x,sp.y,sp.w,sp.h)){ hitPlayer(p, now); break; } }
+    for(const s of world.slimes){ if(rectsOverlap(p.x,p.y,PW,PH, s.x-14,s.y-14,28,28)){ hitPlayer(p, now); break; } }
+    for(const b of world.bats){
+      const bx = b.cx + Math.cos(t*b.speed + b.phase) * b.r;
+      const by = b.cy + Math.sin(t*b.speed*1.6 + b.phase) * 26;
+      if(rectsOverlap(p.x,p.y,PW,PH, bx-13,by-11,26,22)){ hitPlayer(p, now); break; }
+    }
+    for(const c of world.checkpoints){
+      if(rectsOverlap(p.x,p.y,PW,PH, c.x-10,c.y-90,20,90)){ if(p === me) lastCheckpoint = { x: c.x, y: c.y }; }
+    }
+  }
+
+  function updateEnemies(dt){
+    world.slimes.forEach(s => {
+      s.x += s.dir * s.speed * (dt/16.67);
+      if(s.x < s.minX){ s.x = s.minX; s.dir = 1; }
+      if(s.x > s.maxX){ s.x = s.maxX; s.dir = -1; }
+    });
+  }
+
+  function checkCoins(){
+    if(me.dead) return;
+    world.coins.forEach((c, i) => {
+      if(c.taken) return;
+      const dx = (me.x+PW/2) - c.x, dy = (me.y+PH/2) - c.y;
+      if(Math.sqrt(dx*dx+dy*dy) < c.r + 20){
+        c.taken = true; me.score += 1;
+        document.getElementById('scoreMe').textContent = me.score;
+        sendData({ type: 'coin', index: i });
+      }
+    });
+  }
+
+  function checkGoal(now){
+    if(finished || mode === 'survival' || me.dead) return;
+    const g = world.goal;
+    if(me.x < g.x+g.w && me.x+PW > g.x && me.y < g.y+g.h && me.y+PH > g.y){
+      finished = true;
+      const t = (now - startTime)/1000;
+      sendData({ type: 'win', time: t });
+      const isLast = levelIndex === LEVELS.length - 1;
+      if(mode === 'race'){
+        showBanner('🏆 Vyhrál/a jsi závod! Čas: ' + t.toFixed(1) + ' s', '', isLast ? 'Hrát od začátku' : 'Další level', isLast ? () => { levelIndex=0; resetWorld(); sendData({type:'levelchange',index:0}); } : advanceLevel);
+      } else {
+        showBanner('🎉 Level splněn!', 'Mince: ' + me.score, isLast ? 'Hrát od začátku' : 'Další level', isLast ? () => { levelIndex=0; resetWorld(); sendData({type:'levelchange',index:0}); } : advanceLevel);
+      }
+    }
+  }
+
+  // ---------- vykreslení ----------
+  function drawPlayer(p, color, name){
+    if(p.dead) return;
+    const now = performance.now();
+    const blink = now < p.invulnUntil && Math.floor(now/100)%2===0;
+    ctx.save();
+    ctx.globalAlpha = blink ? 0.35 : 1;
+    if(p.inWater) ctx.globalAlpha *= 0.85;
+    ctx.translate(p.x - camX + PW/2, p.y + PH/2);
+    ctx.fillStyle = p.inWater ? shade(color) : color;
+    ctx.beginPath(); ctx.roundRect(-PW/2,-PH/2,PW,PH,8); ctx.fill();
+    ctx.fillStyle = 'white';
+    const eyeX = p.facing*5;
+    ctx.beginPath(); ctx.arc(eyeX-2,-8,4,0,Math.PI*2); ctx.arc(eyeX+6,-8,4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#1F2937';
+    ctx.beginPath(); ctx.arc(eyeX-1,-8,1.6,0,Math.PI*2); ctx.arc(eyeX+7,-8,1.6,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#1F2937'; ctx.font = '12px Nunito, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(name, p.x - camX + PW/2, p.y - 8);
+  }
+  function shade(hex){ return hex === '#4D96FF' ? '#2E6FD9' : '#D9455A'; }
+
+  function draw(t){
+    const grad = ctx.createLinearGradient(0,0,0,VH);
+    grad.addColorStop(0, world.bg.top); grad.addColorStop(1, world.bg.bottom);
+    ctx.fillStyle = grad; ctx.fillRect(0,0,VW,VH);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    for(let i=-1;i<8;i++){
+      const bx = i*260 - (camX*0.3)%260;
+      ctx.beginPath(); ctx.ellipse(bx, VH-40, 160, 70, 0, Math.PI, 0); ctx.fill();
+    }
+
+    ctx.save();
+    ctx.translate(-camX, 0);
+
+    world.groundSegments.forEach(s => {
+      ctx.fillStyle = '#8D6E63'; ctx.fillRect(s.x, GROUND_Y, s.w, 70);
+      ctx.fillStyle = '#7CB342'; ctx.fillRect(s.x, GROUND_Y, s.w, 10);
+    });
+    world.staticPlatforms.forEach(p => {
+      ctx.fillStyle = '#8D6E63'; ctx.fillRect(p.x,p.y,p.w,p.h);
+      ctx.fillStyle = '#7CB342'; ctx.fillRect(p.x,p.y-6,p.w,8);
+    });
+    world.movingPlatforms.forEach(mp => {
+      const r = getMovingRect(mp, t);
+      ctx.fillStyle = '#9B59B6'; ctx.fillRect(r.x,r.y,r.w,r.h);
+      ctx.fillStyle = '#C89FE0'; ctx.fillRect(r.x,r.y-4,r.w,4);
+    });
+
+    // voda (kreslí se přes terén, průhledná)
+    ctx.fillStyle = 'rgba(64,164,223,0.55)';
+    world.water.forEach(w => { ctx.fillRect(w.x, w.y, w.w, w.h); });
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2;
+    world.water.forEach(w => { ctx.beginPath(); ctx.moveTo(w.x,w.y); ctx.lineTo(w.x+w.w,w.y); ctx.stroke(); });
+
+    ctx.fillStyle = '#E53935';
+    world.spikes.forEach(sp => {
+      const n = Math.floor(sp.w/14);
+      for(let i=0;i<n;i++){
+        ctx.beginPath();
+        if(sp.dir === 'down'){
+          ctx.moveTo(sp.x+i*14, sp.y); ctx.lineTo(sp.x+i*14+7, sp.y+sp.h); ctx.lineTo(sp.x+i*14+14, sp.y);
+        } else {
+          ctx.moveTo(sp.x+i*14, sp.y+sp.h); ctx.lineTo(sp.x+i*14+7, sp.y); ctx.lineTo(sp.x+i*14+14, sp.y+sp.h);
+        }
+        ctx.closePath(); ctx.fill();
+      }
+    });
+
+    world.checkpoints.forEach(c => {
+      ctx.strokeStyle = '#5D4037'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(c.x,c.y); ctx.lineTo(c.x,c.y-70); ctx.stroke();
+      ctx.fillStyle = '#4D96FF';
+      ctx.beginPath(); ctx.moveTo(c.x,c.y-70); ctx.lineTo(c.x+18,c.y-62); ctx.lineTo(c.x,c.y-54); ctx.closePath(); ctx.fill();
+    });
+
+    world.coins.forEach(c => {
+      if(c.taken) return;
+      ctx.fillStyle = '#FFD166'; ctx.beginPath(); ctx.arc(c.x,c.y,c.r,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#E0A824'; ctx.lineWidth = 2; ctx.stroke();
+    });
+
+    world.slimes.forEach(s => {
+      ctx.fillStyle = s.type === 'eel' ? '#26A69A' : '#43A047';
+      ctx.beginPath(); ctx.ellipse(s.x,s.y,15,13,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='white'; ctx.beginPath(); ctx.arc(s.x-5,s.y-3,3,0,Math.PI*2); ctx.arc(s.x+5,s.y-3,3,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#1F2937'; ctx.beginPath(); ctx.arc(s.x-5,s.y-3,1.4,0,Math.PI*2); ctx.arc(s.x+5,s.y-3,1.4,0,Math.PI*2); ctx.fill();
+    });
+
+    world.bats.forEach(b => {
+      const bx = b.cx + Math.cos(t*b.speed+b.phase)*b.r;
+      const by = b.cy + Math.sin(t*b.speed*1.6+b.phase)*26;
+      ctx.fillStyle = '#4A4A68';
+      ctx.beginPath(); ctx.ellipse(bx,by,13,8,0,0,Math.PI*2); ctx.fill();
+      const wing = Math.sin(t*0.02)*8;
+      ctx.beginPath(); ctx.moveTo(bx-10,by); ctx.lineTo(bx-22,by-wing); ctx.lineTo(bx-8,by+4); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(bx+10,by); ctx.lineTo(bx+22,by-wing); ctx.lineTo(bx+8,by+4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='#FF5252'; ctx.beginPath(); ctx.arc(bx-4,by-2,1.6,0,Math.PI*2); ctx.arc(bx+4,by-2,1.6,0,Math.PI*2); ctx.fill();
+    });
+
+    if(mode !== 'survival'){
+      const g = world.goal;
+      ctx.strokeStyle = '#5D4037'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(g.x,g.y+g.h); ctx.lineTo(g.x,g.y); ctx.stroke();
+      ctx.fillStyle = '#FF6B6B';
+      ctx.beginPath(); ctx.moveTo(g.x,g.y); ctx.lineTo(g.x+g.w,g.y+12); ctx.lineTo(g.x,g.y+24); ctx.closePath(); ctx.fill();
+    }
+
+    drawPlayer(other, '#FF6B6B', 'Kamarádka');
+    drawPlayer(me, '#4D96FF', 'Ty');
+    ctx.restore();
+
+    // HUD pruhy (sprint / kyslík) v obrazovkovém prostoru
+    drawBar(10, 10, 90, 10, me.stamina/100, '#FFD166', '⚡');
+    if(world.hasWater) drawBar(10, 26, 90, 10, me.oxygen/100, '#4FC3F7', '💧');
+  }
+
+  function drawBar(x,y,w,h,pct,color,icon){
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.roundRect(x,y,w,h,5); ctx.fill();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.roundRect(x,y,Math.max(4,w*pct),h,5); ctx.fill();
+    ctx.font = '9px sans-serif'; ctx.fillStyle='white'; ctx.textAlign='left';
+    ctx.fillText(icon, x+w+4, y+9);
+  }
+
+  function loop(t){
+    if(!running) return;
+    const now = performance.now();
+    const dt = lastT ? (t - lastT) : 16.67;
+    lastT = t;
+
+    updateEnemies(dt);
+    updatePlayer(me, t, now, dt);
+    checkCoins();
+    checkGoal(now);
+
+    camX = Math.max(0, Math.min(world.worldW - VW, me.x - VW/2));
+
+    if(mode === 'race' || mode === 'survival'){
+      document.getElementById('timerVal').textContent = ((now-startTime)/1000).toFixed(1);
+    }
+
+    draw(t);
+
+    netAccum++;
+    if(netAccum >= 2){
+      netAccum = 0;
+      sendData({ type:'state', x:me.x, y:me.y, facing:me.facing, score:me.score, lives:me.lives, inWater:me.inWater });
+    }
+
+    rafId = requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>
